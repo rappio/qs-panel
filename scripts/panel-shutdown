@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# panel-shutdown — run hyprshutdown in its own systemd unit, outside the panel's cgroup.
+#
+# hyprshutdown closes every client, the panel included. Anything the panel
+# spawned shares its cgroup/scope and can be killed along with it before the
+# Hyprland exit or `systemctl reboot` runs (setsid changes the session, not the
+# cgroup). systemd-run --user gives hyprshutdown its own transient service;
+# KillMode=process keeps the post-cmd alive when the main process exits.
+#
+# `logout` has no post-cmd: hyprshutdown closes the apps and exits Hyprland.
+# Logs: journalctl --user -u 'panel-shutdown-*'
+mode=$1
+
+case "$mode" in
+    logout)   label='Logging out...';          post='' ;;
+    reboot)   label='Rebooting the system...'; post='systemctl reboot' ;;
+    poweroff) label='Shutting down...';        post='systemctl poweroff' ;;
+    test)     label='panel-shutdown detach test — ignore'; post='' ;;
+    *) echo "usage: panel-shutdown {logout|reboot|poweroff|test}" >&2; exit 1 ;;
+esac
+
+extra=()
+[[ $mode == test ]] && extra+=(--dry-run)
+[[ -n $post ]] && extra+=(--post-cmd "$post")
+
+exec systemd-run --user --collect --unit="panel-shutdown-$mode-$$" \
+    -p KillMode=process \
+    -E WAYLAND_DISPLAY -E HYPRLAND_INSTANCE_SIGNATURE \
+    -- hyprshutdown --no-fork --verbose --top-label "$label" "${extra[@]}"

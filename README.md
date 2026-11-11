@@ -1,2 +1,60 @@
 # qs-panel
-qs/hyperland bar
+
+Quickshell panel for Hyprland, replacing wayle on this laptop.
+
+## Run
+
+```sh
+qs -p .                       # from this directory
+QSP_BAR_EDGE=top qs -p .      # top edge, to run beside wayle during development
+```
+
+Qt logs a harmless `qt.qpa.wayland.textinput` warning whenever keyboard focus
+leaves a popup that has a text field. It can only be silenced at launch:
+
+```sh
+qs -c panel --log-rules 'qt.qpa.wayland.textinput.warning=false'
+```
+
+Once installed as `~/.config/quickshell/panel` (symlink to this repo), use `qs -c panel`.
+
+## IPC
+
+```sh
+qs -p . ipc call keyboard next            # switch layout and show the OSD
+qs -p . ipc call keyboard osd             # show the layout OSD only
+qs -p . ipc call network toggle           # open/close the network panel
+qs -p . ipc call network open vpn         # wifi | devices | saved | vpn
+qs -p . ipc call notifications toggle     # notification center (also: clear)
+qs -p . ipc call dnd toggle               # Do Not Disturb (also: on, off, status)
+qs -p . ipc call power menu               # power menu
+qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock
+```
+
+## Layout
+
+- `shell.qml` – entry point: one bar per screen, OSD, popups, IPC handlers
+- `config/` – theme and user settings (`~/.local/state/quickshell/by-shell/qs-panel/settings.json`)
+- `services/` – singletons holding state (keyboard, audio, brightness, network,
+  notifications, CPU, night light, idle inhibit, power)
+- `bar/` – bar and its modules
+- `osd/` – on-screen display (layout, volume, microphone, brightness)
+- `popups/` – network, brightness, sound, bluetooth, night light, clock/calendar/world time,
+  notification popups and center, power menu
+- `scripts/panel-shutdown` – logout/reboot/poweroff wrapper that detaches from the panel's cgroup
+- `ui/` – shared controls
+
+## Notes
+
+- The layout OSD shows only manual switches. Layout changes that follow a window
+  focus change within 300 ms are treated as `hyprland-per-window-layout` and ignored.
+- `services/Net.qml` uses `Quickshell.Networking` for Wi-Fi and `nmcli` for
+  device details, saved profiles, IP/DNS editing and VPN.
+- Portal mode (lock button in the network panel header, or per profile under
+  Saved) turns off DNS-over-TLS and DNSSEC for that connection and routes
+  lookups to the network's own DNS, so captive-portal logins resolve. Lookups on
+  that network are unencrypted while it is on.
+- Do Not Disturb also mutes Slack/Teams playback streams, replacing `wayle-dnd`.
+- Only one process can own `org.freedesktop.Notifications`. While wayle runs,
+  this panel's notification server stays inactive; test it in isolation with
+  `dbus-run-session -- qs -p .`.
