@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""BlueZ pairing agent for the panel.
+
+Registers as the default org.bluez.Agent1 and forwards pairing prompts to the
+panel as JSON lines on stdout; answers arrive as JSON lines on stdin.
+
+stdout: {"id": 3, "kind": "confirm", "device": "<object path>", "name": "MX Keys", "code": "123456"}
+        {"id": 3, "kind": "cancel"}
+  kind: pin        ask for a PIN (string answer)
+        passkey    ask for a numeric passkey (0-999999)
+        confirm    yes/no: does `code` match what the device shows?
+        authorize  yes/no: allow this device to pair / use a service?
+        display    show `code` for the user to type on the device (no answer)
+        cancel     the request (or the displayed code) is no longer needed
+stdin:  {"id": 3, "ok": true, "value": "0000"}
+"""
+
+import json
+import os
+import sys
+
+from gi.repository import Gio, GLib
+
+AGENT_PATH = "/org/quickshell/panel/agent"
+CAPABILITY = "KeyboardDisplay"
+
+AGENT_XML = """
+<node>
+  <interface name="org.bluez.Agent1">
+    <method name="Release"/>
+    <method name="RequestPinCode"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
+    <method name="DisplayPinCode"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+    <method name="RequestPasskey"><arg type="o" direction="in"/><arg type="u" direction="out"/></method>
+    <method name="DisplayPasskey"><arg type="o" direction="in"/><arg type="u" direction="in"/><arg type="q" direction="in"/></method>
+    <method name="RequestConfirmation"><arg type="o" direction="in"/><arg type="u" direction="in"/></method>
+    <method name="RequestAuthorization"><arg type="o" direction="in"/></method>
+    <method name="AuthorizeService"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+    <method name="Cancel"/>
+  </interface>
+</node>
+"""
+
+bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+loop = GLib.MainLoop()
+pending = {}  # id -> (invocation, kind)
+next_id = 0
+display_id = None  # id of the code currently shown, if any
+stdin_buffer = b""
+
+
+def emit(message):
+    sys.stdout.write(json.dumps(message) + "\n")
+    sys.stdout.flush()
+
+
+def device_name(path):
+    try:
+        reply = bus.call_sync(
+            "org.bluez", path, "org.freedesktop.DBus.Properties", "Get",
+            GLib.Variant("(ss)", ("org.bluez.Device1", "Alias")),
+            GLib.VariantType("(v)"), Gio.DBusCallFlags.NONE, 2000, None)
+        return reply.unpack()[0]
+    except GLib.Error:
+        return path.rsplit("/dev_", 1)[-1].replace("_", ":")
+
+
+def ask(invocation, kind, device, **extra):
+    global next_id
+    next_id += 1
+    pending[next_id] = (invocation, kind)
+    emit({"id": next_id, "kind": kind, "device": device, "name": device_name(device), **extra})
+
+
+def show(device, code):
+    global next_id, display_id
+    if display_id is None:
+        next_id += 1
+        display_id = next_id
+    emit({"id": display_id, "kind": "display", "device": device, "name": device_name(device), "code": code})
+
+
+def cancel_all():
+    global display_id
+    for request_id, (invocation, _) in list(pending.items()):
+        invocation.return_dbus_error("org.bluez.Error.Canceled", "Canceled")
+        emit({"id": request_id, "kind": "cancel"})
+    pending.clear()
+    if display_id is not None:
+        emit({"id": display_id, "kind": "cancel"})
+        display_id = None
+
+
+def on_call(connection, sender, path, interface, method, params, invocation):
+    args = params.unpack()
+    if method == "RequestPinCode":
+        ask(invocation, "pin", args[0])
+    elif method == "RequestPasskey":
+        ask(invocation, "passkey", args[0])
+    elif method == "RequestConfirmation":
+        ask(invocation, "confirm", args[0], code="%06d" % args[1])
+    elif method == "RequestAuthorization":
+        ask(invocation, "authorize", args[0])
+    elif method == "AuthorizeService":
+        ask(invocation, "authorize", args[0], service=args[1])
+    elif method == "DisplayPinCode":
+        show(args[0], args[1])
+        invocation.return_value(None)
+    elif method == "DisplayPasskey":
+        show(args[0], "%06d" % args[1])
+        invocation.return_value(None)
+    elif method == "Cancel":
+        cancel_all()
+        invocation.return_value(None)
+    elif method == "Release":
+        invocation.return_value(None)
+        loop.quit()
+
+
+def on_stdin(fd, condition):
+    global stdin_buffer
+    data = os.read(fd, 4096)
+    if not data:  # the panel went away
+        loop.quit()
+        return False
+    stdin_buffer += data
+    *lines, stdin_buffer = stdin_buffer.split(b"\n")
+    for line in lines:
+        try:
+            answer = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(answer, dict):
+            on_answer(answer)
+    return True
+
+
+def on_answer(answer):
+    entry = pending.pop(answer.get("id"), None)
+    if entry is None:
+        return
+    invocation, kind = entry
+    if not answer.get("ok"):
+        invocation.return_dbus_error("org.bluez.Error.Rejected", "Rejected")
+    elif kind == "pin":
+        invocation.return_value(GLib.Variant("(s)", (str(answer.get("value", "")),)))
+    elif kind == "passkey":
+        try:
+            invocation.return_value(GLib.Variant("(u)", (int(answer.get("value", "")),)))
+        except ValueError:
+            invocation.return_dbus_error("org.bluez.Error.Rejected", "Not a number")
+    else:
+        invocation.return_value(None)
+
+
+def on_properties(connection, sender, path, interface, signal, params):
+    # A displayed code has served its purpose once the device is paired.
+    global display_id
+    name, changed, _ = params.unpack()
+    if name == "org.bluez.Device1" and "Paired" in changed and display_id is not None:
+        emit({"id": display_id, "kind": "cancel"})
+        display_id = None
+
+
+def manager(method, signature, *args):
+    bus.call_sync("org.bluez", "/org/bluez", "org.bluez.AgentManager1", method,
+                  GLib.Variant(signature, args), None, Gio.DBusCallFlags.NONE, 5000, None)
+
+
+def register(*_):
+    try:
+        manager("RegisterAgent", "(os)", AGENT_PATH, CAPABILITY)
+    except GLib.Error as error:
+        if "AlreadyExists" not in error.message:
+            print("bt-agent: " + error.message, file=sys.stderr)
+            return
+    try:
+        manager("RequestDefaultAgent", "(o)", AGENT_PATH)
+    except GLib.Error as error:
+        print("bt-agent: " + error.message, file=sys.stderr)
+
+
+def main():
+    info = Gio.DBusNodeInfo.new_for_xml(AGENT_XML).interfaces[0]
+    bus.register_object(AGENT_PATH, info, on_call, None, None)
+    bus.signal_subscribe("org.bluez", "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                         None, None, Gio.DBusSignalFlags.NONE, on_properties)
+    # Registers now if bluetoothd is up, and again whenever it (re)starts.
+    Gio.bus_watch_name_on_connection(bus, "org.bluez", Gio.BusNameWatcherFlags.NONE, register, None)
+    GLib.io_add_watch(sys.stdin.fileno(), GLib.PRIORITY_DEFAULT,
+                      GLib.IOCondition.IN | GLib.IOCondition.HUP, on_stdin)
+    try:
+        loop.run()
+    except KeyboardInterrupt:
+        pass
+    cancel_all()
+    try:
+        manager("UnregisterAgent", "(o)", AGENT_PATH)
+    except GLib.Error:
+        pass
+
+
+main()

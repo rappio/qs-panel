@@ -30,6 +30,8 @@ ShellRoot {
     BluetoothPanel {}
     NightLightPanel {}
     ClockPanel {}
+    BatteryPanel {}
+    PairingDialog {}
 
     // qs -c panel ipc call keyboard next|osd
     // qs -c panel ipc call network toggle
@@ -77,7 +79,7 @@ ShellRoot {
         }
     }
 
-    // qs -c panel ipc call popup toggle brightness|bluetooth|audio|nightlight|clock
+    // qs -c panel ipc call popup toggle brightness|bluetooth|audio|nightlight|clock|battery
     IpcHandler {
         target: "popup"
 

@@ -1,22 +1,20 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import qs.config
 import qs.services
 
-// Live notification popups, bottom-right of the main monitor.
+// Live notification popups, bottom-right of the focused monitor.
 LazyLoader {
     id: root
-
-    // Preferred output; falls back to the first screen when it is unplugged.
-    readonly property string monitor: "DP-1"
 
     active: Notifs.popups.length > 0
 
     PanelWindow {
-        screen: Quickshell.screens.find(s => s.name === root.monitor) ?? Quickshell.screens[0]
+        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? null
 
         anchors {
             right: true

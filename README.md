@@ -28,7 +28,7 @@ qs -p . ipc call network open vpn         # wifi | devices | saved | vpn
 qs -p . ipc call notifications toggle     # notification center (also: clear)
 qs -p . ipc call dnd toggle               # Do Not Disturb (also: on, off, status)
 qs -p . ipc call power menu               # power menu
-qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock
+qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock | battery
 ```
 
 ## Layout
@@ -36,11 +36,12 @@ qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nig
 - `shell.qml` – entry point: one bar per screen, OSD, popups, IPC handlers
 - `config/` – theme and user settings (`~/.local/state/quickshell/by-shell/qs-panel/settings.json`)
 - `services/` – singletons holding state (keyboard, audio, brightness, network,
-  notifications, CPU, night light, idle inhibit, power)
+  notifications, CPU, night light, idle inhibit, power, battery, bluetooth agent)
 - `bar/` – bar and its modules
 - `osd/` – on-screen display (layout, volume, microphone, brightness)
-- `popups/` – network, brightness, sound, bluetooth, night light, clock/calendar/world time,
-  notification popups and center, power menu
+- `popups/` – network, brightness, sound, bluetooth (+ pairing dialog), battery, night light,
+  clock/calendar/world time, notification popups and center, power menu
+- `scripts/bt-agent` – BlueZ pairing agent (needs `python-gobject`); prompts show in the pairing dialog
 - `scripts/panel-shutdown` – logout/reboot/poweroff wrapper that detaches from the panel's cgroup
 - `ui/` – shared controls
 
@@ -58,3 +59,8 @@ qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nig
 - Only one process can own `org.freedesktop.Notifications`. While wayle runs,
   this panel's notification server stays inactive; test it in isolation with
   `dbus-run-session -- qs -p .`.
+- Battery warnings are sent as notifications at `batteryLow` (20%) and
+  `batteryCritical` (10%) from the settings file. The charge limit uses
+  `asusctl battery limit`.
+- The pairing agent registers itself as BlueZ's default agent, so it takes over
+  from `blueman-applet` while the panel runs.

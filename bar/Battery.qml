@@ -1,12 +1,13 @@
 import QtQuick
 import Quickshell.Services.UPower
 import qs.config
+import qs.services
 
-// Charge level; click cycles the power profile (saver → balanced → performance).
+// Charge level. Click: battery popup. Right-click: cycle the power profile
+// (saver → balanced → performance).
 BarButton {
-    readonly property var dev: UPower.displayDevice
-    readonly property int pct: Math.round((dev?.percentage ?? 0) * 100)
-    readonly property bool charging: dev !== null && (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged || dev.state === UPowerDeviceState.PendingCharge)
+    readonly property int pct: BatteryState.pct
+    readonly property bool plugged: BatteryState.charging || BatteryState.full
     readonly property string profileIcon: PowerProfiles.profile === PowerProfile.PowerSaver ? "  \u{f032a}" : PowerProfiles.profile === PowerProfile.Performance ? "  \u{f0e4e}" : "" // leaf / speedometer
 
     function cycle(): void {
@@ -16,9 +17,11 @@ BarButton {
         PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length];
     }
 
-    visible: dev !== null && dev.isLaptopBattery
+    visible: BatteryState.present
     // nf-md-battery_charging / battery_10..90 / battery
-    text: (charging ? "\u{f0084}" : pct >= 95 ? "\u{f0079}" : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(pct / 10) - 1)))) + "  " + pct + "%" + profileIcon
-    textColor: !charging && pct <= 15 ? Theme.red : !charging && pct <= 30 ? Theme.yellow : Theme.fg
-    onClicked: cycle()
+    text: (plugged ? "\u{f0084}" : pct >= 95 ? "\u{f0079}" : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(pct / 10) - 1)))) + "  " + pct + "%" + profileIcon
+    textColor: !plugged && pct <= Settings.data.batteryCritical ? Theme.red : !plugged && pct <= Settings.data.batteryLow ? Theme.yellow : Theme.fg
+    highlighted: Popups.current === "battery"
+    onClicked: Popups.toggle("battery")
+    onRightClicked: cycle()
 }
