@@ -1,0 +1,70 @@
+#!/bin/sh
+# Chooses the panel that `panel-launch` starts, and swaps it in the running
+# session.
+#
+#   panel-switch qs       use this panel
+#   panel-switch wayle    use wayle
+#   panel-switch toggle   use the other one
+#   panel-switch status   print the current choice
+#
+# Add --no-restart to change only what starts at the next login.
+set -eu
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/qs-panel"
+state="$state_dir/active"
+unit="hyde-Hyprland-bar.scope"
+launch="$(dirname "$(readlink -f "$0")")/panel-launch"
+dnd="$HOME/.local/bin/wayle-dnd"
+
+current="$(cat "$state" 2>/dev/null || true)"
+[ "$current" = qs ] || current=wayle
+
+restart=1
+target=""
+for arg in "$@"; do
+    case "$arg" in
+    --no-restart) restart=0 ;;
+    qs | wayle) target="$arg" ;;
+    toggle) [ "$current" = qs ] && target=wayle || target=qs ;;
+    status)
+        echo "$current"
+        exit 0
+        ;;
+    *)
+        sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+        exit 2
+        ;;
+    esac
+done
+[ -n "$target" ] || {
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    exit 2
+}
+
+mkdir -p "$state_dir"
+echo "$target" >"$state"
+echo "panel: $target"
+[ "$restart" = 1 ] || exit 0
+
+# Stop whatever is running, including a panel started by hand.
+systemctl --user stop "$unit" 2>/dev/null || true
+systemctl --user reset-failed "$unit" 2>/dev/null || true
+pkill -x wayle 2>/dev/null || true
+pkill -f '^(/usr/bin/)?qs -c panel' 2>/dev/null || true
+
+# wayle-dnd follows wayle's Do Not Disturb; this panel does that job itself.
+# Its children go first: one left behind keeps the daemon's lock, and the next
+# daemon would exit at once.
+for pid in $(pgrep -f '^(bash )?[^ ]*wayle-dnd daemon$' || true); do
+    pkill -P "$pid" 2>/dev/null || true
+    kill "$pid" 2>/dev/null || true
+done
+if [ "$target" = wayle ] && [ -x "$dnd" ]; then
+    setsid -f "$dnd" daemon >/dev/null 2>&1
+fi
+
+if command -v hyde-shell >/dev/null 2>&1; then
+    setsid -f hyde-shell app -u "$unit" -t scope -- "$launch" >/dev/null 2>&1
+else
+    setsid -f systemd-run --user --scope --unit="$unit" "$launch" >/dev/null 2>&1
+fi

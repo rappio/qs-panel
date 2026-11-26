@@ -1,0 +1,13 @@
+#!/bin/sh
+# Starts whichever panel is selected with `panel-switch`: this one or wayle.
+# Use it as the session's bar command, so the choice applies at login.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/qs-panel/active"
+
+case "$(cat "$state" 2>/dev/null)" in
+qs)
+    exec qs -c panel --log-rules 'qt.qpa.wayland.textinput.warning=false'
+    ;;
+*)
+    exec wayle shell
+    ;;
+esac

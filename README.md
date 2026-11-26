@@ -18,6 +18,20 @@ qs -c panel --log-rules 'qt.qpa.wayland.textinput.warning=false'
 
 Once installed as `~/.config/quickshell/panel` (symlink to this repo), use `qs -c panel`.
 
+## Switching with wayle
+
+`scripts/panel-launch` starts this panel or wayle, whichever is selected; use
+it as the session's bar command. `scripts/panel-switch` changes the selection
+and swaps the running bar:
+
+```sh
+scripts/panel-switch qs        # use this panel (now and at login)
+scripts/panel-switch wayle     # back to wayle
+scripts/panel-switch toggle
+scripts/panel-switch status
+scripts/panel-switch qs --no-restart   # only from the next login
+```
+
 ## IPC
 
 ```sh
@@ -44,6 +58,7 @@ qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nig
 - `popups/` – network, brightness, sound, bluetooth (+ pairing dialog), battery, GPU, night light,
   clock/calendar/world time, notification popups and center, power menu
 - `scripts/bt-agent` – BlueZ pairing agent (needs `python-gobject`); prompts show in the pairing dialog
+- `scripts/panel-launch`, `scripts/panel-switch` – choose between this panel and wayle
 - `scripts/panel-shutdown` – logout/reboot/poweroff wrapper that detaches from the panel's cgroup
 - `ui/` – shared controls
 

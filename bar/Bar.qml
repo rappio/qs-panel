@@ -27,6 +27,7 @@ PanelWindow {
         anchors.margins: Theme.barMargin
 
         RowLayout {
+            id: left
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacing
@@ -42,14 +43,20 @@ PanelWindow {
             IdleInhibit {}
         }
 
+        // Centred, unless a side group reaches the middle (narrow screens):
+        // then it moves over just enough to stay clear, the right group
+        // taking priority.
         RowLayout {
-            anchors.centerIn: parent
+            id: center
+            anchors.verticalCenter: parent.verticalCenter
+            x: Math.max(left.x + left.width + Theme.spacing, Math.min((parent.width - width) / 2, right.x - width - Theme.spacing))
             spacing: Theme.spacing
 
             KeyboardLayout {}
         }
 
         RowLayout {
+            id: right
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacing
