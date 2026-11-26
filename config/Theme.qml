@@ -3,23 +3,34 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Palette carried over from ~/.config/wayle/runtime.toml (Tokyo Night Moon).
+// Tokyo Night palette, as wayle used it.
 Singleton {
-    readonly property color bg: "#1e2030"
-    readonly property color surface: "#222436"
-    readonly property color elevated: "#2f334d"
-    readonly property color fg: "#c8d3f5"
-    readonly property color fgMuted: "#828bb8"
-    readonly property color primary: "#82aaff"
-    readonly property color red: "#ff757f"
-    readonly property color yellow: "#ffc777"
-    readonly property color green: "#c3e88d"
-    readonly property color blue: "#86e1fc"
+    readonly property color bg: "#1f2335"
+    readonly property color surface: "#24283b"
+    readonly property color elevated: "#2f3348"
+    readonly property color fg: "#c0caf5"
+    readonly property color fgMuted: "#7f87b0"
+    readonly property color primary: "#7aa2f7"
+    readonly property color red: "#f7768e"
+    readonly property color orange: "#ff9e64"
+    readonly property color yellow: "#e0af68"
+    readonly property color green: "#9ece6a"
+    readonly property color blue: "#7dcfff"
+    readonly property color purple: "#bb9af7"
 
     readonly property string fontFamily: "CaskaydiaCove Nerd Font Propo"
     readonly property int fontSize: 13
 
-    readonly property int barHeight: 33
+    // Bar: rounded-rectangle pills, proportional text, each module in its
+    // own accent colour.
+    readonly property string barFont: "Noto Sans"
+    readonly property int barFontSize: 14
+    readonly property int barIconSize: 19
+    readonly property int barRadius: 8
+    readonly property color barPill: "#2f3348"
+    readonly property color barPillActive: "#414868"
+
+    readonly property int barHeight: 36
     readonly property int barMargin: 4
     readonly property int pillPadding: 10
     readonly property int spacing: 6

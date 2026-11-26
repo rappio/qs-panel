@@ -14,8 +14,9 @@ BarButton {
 
     visible: Audio.sink !== null
     // nf-md-volume_off / low / medium / high
-    text: (Audio.muted ? "\u{f0581}" : v < 0.34 ? "\u{f057f}" : v < 0.67 ? "\u{f0580}" : "\u{f057e}") + "  " + Math.round(v * 100) + "%"
-    textColor: Audio.muted ? Theme.fgMuted : Theme.fg
+    icon: Audio.muted ? "\u{f0581}" : v < 0.34 ? "\u{f057f}" : v < 0.67 ? "\u{f0580}" : "\u{f057e}"
+    text: Math.round(v * 100) + "%"
+    accent: Audio.muted ? Theme.fgMuted : Theme.red
     onScrolled: up => step(up ? 0.05 : -0.05)
     highlighted: Popups.current === "audio"
     onClicked: Popups.toggle("audio")

@@ -4,7 +4,7 @@ import qs.services
 
 BarButton {
     highlighted: Power.menuOpen
-    text: "\u{f0425}" // nf-md-power
-    textColor: Theme.primary
+    icon: "\u{f303}" // nf-linux-archlinux
+    accent: Theme.yellow
     onClicked: Power.toggleMenu()
 }

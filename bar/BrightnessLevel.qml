@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.config
 import qs.services
 
 // Click: slider popup. Scroll: step through the same DDC-aware script the keys use.
@@ -9,7 +10,9 @@ BarButton {
     }
 
     visible: Brightness.device !== ""
-    text: "\u{f00df}  " + Math.round(Brightness.fraction * 100) + "%" // nf-md-brightness_6
+    icon: "\u{f00de}" // nf-md-brightness_5
+    text: Math.round(Brightness.fraction * 100) + "%"
+    accent: Theme.yellow
     highlighted: Popups.current === "brightness"
     onClicked: Popups.toggle("brightness")
     onScrolled: up => step(up)

@@ -5,48 +5,67 @@ import Quickshell.Hyprland
 import Quickshell.Widgets
 import qs.config
 
-// Workspaces of one monitor, each with the icons of its windows.
+// Workspaces of one monitor as segments of one pill, each with the icons of
+// its windows; the active one is filled.
 Pill {
     id: root
 
     required property ShellScreen screen
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
 
+    leftMargin: 0
+    rightMargin: 0
+
     RowLayout {
-        spacing: Theme.spacing
+        spacing: 0
 
         Repeater {
             model: Hyprland.workspaces.values.filter(ws => ws.id > 0 && ws.monitor === root.monitor)
 
-            WrapperMouseArea {
+            Rectangle {
                 id: entry
 
                 required property HyprlandWorkspace modelData
+                readonly property color ink: modelData.active ? Theme.bg : modelData.urgent ? Theme.red : Theme.fg
 
-                cursorShape: Qt.PointingHandCursor
-                onClicked: modelData.activate()
+                Layout.fillHeight: true
+                implicitWidth: row.implicitWidth + 18
+                radius: Theme.barRadius
+                color: modelData.active ? Theme.primary : area.containsMouse ? Theme.barPillActive : "transparent"
 
                 RowLayout {
-                    spacing: 4
+                    id: row
+
+                    anchors.centerIn: parent
+                    spacing: 5
 
                     BarText {
                         text: entry.modelData.name
-                        font.bold: entry.modelData.active
-                        color: entry.modelData.urgent ? Theme.red : entry.modelData.active ? Theme.primary : Theme.fgMuted
+                        font.weight: Font.Bold
+                        font.pixelSize: Theme.barFontSize + 1
+                        color: entry.ink
                     }
 
                     Repeater {
                         model: entry.modelData.toplevels
 
-                        IconImage {
+                        MonoIcon {
                             required property HyprlandToplevel modelData
-                            readonly property string appId: modelData.wayland?.appId ?? ""
+                            appId: modelData.wayland?.appId ?? ""
 
-                            implicitSize: Math.round(Theme.fontSize * 1.2)
+                            implicitSize: 17
                             source: Quickshell.iconPath(DesktopEntries.heuristicLookup(appId)?.icon ?? appId, "application-x-executable")
-                            opacity: entry.modelData.active ? 1 : 0.6
+                            tint: entry.ink
                         }
                     }
+                }
+
+                MouseArea {
+                    id: area
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: entry.modelData.activate()
                 }
             }
         }

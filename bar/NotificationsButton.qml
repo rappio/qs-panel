@@ -8,8 +8,9 @@ BarButton {
 
     highlighted: Notifs.centerOpen
     // nf-md-bell_off / bell_badge / bell_outline
-    text: (Notifs.dnd ? "\u{f009b}" : count > 0 ? "\u{f116b}" : "\u{f009c}") + (count > 0 ? "  " + count : "")
-    textColor: Notifs.dnd ? Theme.fgMuted : count > 0 ? Theme.fg : Theme.fgMuted
+    icon: Notifs.dnd ? "\u{f009b}" : count > 0 ? "\u{f116b}" : "\u{f009c}"
+    text: count > 0 ? String(count).padStart(2, "0") : ""
+    accent: Notifs.dnd ? Theme.fgMuted : Theme.green
     onClicked: Notifs.toggleCenter()
     onRightClicked: Notifs.toggleDnd()
 }

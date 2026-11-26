@@ -39,6 +39,7 @@ qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nig
   notifications, CPU, GPU, night light, idle inhibit, power, battery, bluetooth agent,
   screen sharing)
 - `bar/` – bar and its modules
+- `icons/` – monochrome app logos for workspaces and the window title (from wayle; see `icons/README.md`)
 - `osd/` – on-screen display (layout, volume, microphone, brightness)
 - `popups/` – network, brightness, sound, bluetooth (+ pairing dialog), battery, GPU, night light,
   clock/calendar/world time, notification popups and center, power menu

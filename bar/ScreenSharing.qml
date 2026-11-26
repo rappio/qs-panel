@@ -5,6 +5,7 @@ import qs.services
 // Shown while an app captures the screen or a window.
 BarButton {
     visible: ScreenShare.active
-    text: "\u{f0118}" + (ScreenShare.window ? "  window" : "  screen") // nf-md-cast
-    textColor: Theme.red
+    icon: "\u{f0118}" // nf-md-cast
+    text: ScreenShare.window ? "Window" : "Screen"
+    accent: Theme.red
 }

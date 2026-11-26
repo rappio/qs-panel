@@ -45,7 +45,7 @@ Pill {
                         modelData.activate();
                 }
 
-                IconImage {
+                MonoIcon {
                     anchors.fill: parent
                     source: entry.modelData.icon
                 }

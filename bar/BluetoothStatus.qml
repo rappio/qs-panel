@@ -11,8 +11,8 @@ BarButton {
 
     visible: adapter !== null
     // nf-md-bluetooth_off / bluetooth_connect / bluetooth
-    text: !adapter?.enabled ? "\u{f00b2}" : connected > 0 ? "\u{f00b1}" : "\u{f00af}"
-    textColor: !adapter?.enabled ? Theme.fgMuted : connected > 0 ? Theme.primary : Theme.fg
+    icon: !adapter?.enabled ? "\u{f00b2}" : connected > 0 ? "\u{f00b1}" : "\u{f00af}"
+    accent: !adapter?.enabled ? Theme.fgMuted : Theme.blue
     highlighted: Popups.current === "bluetooth"
     onClicked: Popups.toggle("bluetooth")
     onRightClicked: adapter.enabled = !adapter.enabled

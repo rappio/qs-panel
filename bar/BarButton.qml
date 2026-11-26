@@ -1,13 +1,17 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell.Widgets
 import qs.config
 
-// A pill showing one line of text that reacts to clicks and scrolling.
+// A pill with an icon, a label and an optional trailing icon, all in one
+// accent colour, that reacts to clicks and scrolling.
 Pill {
     id: root
 
-    property alias text: label.text
-    property alias textColor: label.color
+    property string icon: ""
+    property string text: ""
+    property string badge: "" // small trailing icon
+    property color accent: Theme.fg
     property bool highlighted: false
 
     signal clicked
@@ -15,7 +19,7 @@ Pill {
     signal middleClicked
     signal scrolled(bool up)
 
-    color: highlighted ? Theme.elevated : Theme.bg
+    color: highlighted ? Theme.barPillActive : Theme.barPill
 
     WrapperMouseArea {
         cursorShape: Qt.PointingHandCursor
@@ -30,8 +34,25 @@ Pill {
         }
         onWheel: event => root.scrolled(event.angleDelta.y > 0)
 
-        BarText {
-            id: label
+        RowLayout {
+            spacing: 7
+
+            BarIcon {
+                visible: root.icon !== ""
+                text: root.icon
+                color: root.accent
+            }
+            BarText {
+                visible: root.text !== ""
+                text: root.text
+                color: root.accent
+            }
+            BarIcon {
+                visible: root.badge !== ""
+                text: root.badge
+                color: root.accent
+                font.pixelSize: Theme.barIconSize - 3
+            }
         }
     }
 }

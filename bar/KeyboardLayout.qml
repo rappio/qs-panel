@@ -1,15 +1,11 @@
 import QtQuick
-import Quickshell.Widgets
 import qs.config
 import qs.services
 
-Pill {
-    WrapperMouseArea {
-        cursorShape: Qt.PointingHandCursor
-        onClicked: Keyboard.next()
-
-        BarText {
-            text: "\u{f030c}  " + Keyboard.code // nf-md-keyboard
-        }
-    }
+// Current layout; click switches to the next one.
+BarButton {
+    icon: "\u{f097b}" // nf-md-keyboard_outline
+    text: Keyboard.code
+    accent: Theme.yellow
+    onClicked: Keyboard.next()
 }

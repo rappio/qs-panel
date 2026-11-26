@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Widgets
+import QtQuick.Layouts
 import qs.config
 
 // Title of the focused window, shown only on the bar of its monitor.
@@ -15,16 +17,24 @@ Pill {
 
     visible: mine && label.text !== ""
 
-    // The wrapper sizes itself from this item's implicit width, which caps
-    // long titles; the text then elides inside it.
-    Item {
-        implicitWidth: Math.min(label.implicitWidth, 420)
-        implicitHeight: label.implicitHeight
+    readonly property string appId: toplevel?.wayland?.appId ?? ""
 
+    RowLayout {
+        spacing: 7
+
+        MonoIcon {
+            appId: root.appId
+            implicitSize: 19
+            tint: Theme.blue
+            source: Quickshell.iconPath(DesktopEntries.heuristicLookup(root.appId)?.icon ?? root.appId, "application-x-executable")
+        }
+        // Caps long titles (tighter on the narrower laptop screen); the
+        // text elides inside it.
         BarText {
             id: label
-            anchors.fill: parent
+            Layout.maximumWidth: root.screen.width < 2000 ? 240 : 420
             text: root.mine ? root.toplevel.title : ""
+            color: Theme.blue
             elide: Text.ElideRight
             maximumLineCount: 1
         }

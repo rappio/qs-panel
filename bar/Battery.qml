@@ -8,7 +8,6 @@ import qs.services
 BarButton {
     readonly property int pct: BatteryState.pct
     readonly property bool plugged: BatteryState.charging || BatteryState.full
-    readonly property string profileIcon: PowerProfiles.profile === PowerProfile.PowerSaver ? "  \u{f032a}" : PowerProfiles.profile === PowerProfile.Performance ? "  \u{f0e4e}" : "" // leaf / speedometer
 
     function cycle(): void {
         const order = [PowerProfile.PowerSaver, PowerProfile.Balanced];
@@ -19,8 +18,10 @@ BarButton {
 
     visible: BatteryState.present
     // nf-md-battery_charging / battery_10..90 / battery
-    text: (plugged ? "\u{f0084}" : pct >= 95 ? "\u{f0079}" : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(pct / 10) - 1)))) + "  " + pct + "%" + profileIcon
-    textColor: !plugged && pct <= Settings.data.batteryCritical ? Theme.red : !plugged && pct <= Settings.data.batteryLow ? Theme.yellow : Theme.fg
+    icon: plugged ? "\u{f0084}" : pct >= 95 ? "\u{f0079}" : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(pct / 10) - 1)))
+    text: pct + "%"
+    badge: PowerProfiles.profile === PowerProfile.PowerSaver ? "\u{f032a}" : PowerProfiles.profile === PowerProfile.Performance ? "\u{f0e4e}" : "" // leaf / speedometer
+    accent: !plugged && pct <= Settings.data.batteryCritical ? Theme.red : !plugged && pct <= Settings.data.batteryLow ? Theme.orange : Theme.yellow
     highlighted: Popups.current === "battery"
     onClicked: Popups.toggle("battery")
     onRightClicked: cycle()
