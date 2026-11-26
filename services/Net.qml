@@ -109,6 +109,10 @@ Singleton {
         nm(["connection", "modify", "uuid", uuid, "connection.autoconnect", on ? "yes" : "no"]);
     }
 
+    function forgetByName(name: string): void {
+        nm(["connection", "delete", "id", name]);
+    }
+
     function forgetProfile(uuid: string): void {
         nm(["connection", "delete", "uuid", uuid]);
     }
@@ -179,6 +183,8 @@ Singleton {
         devProc.running = true;
         profProc.running = true;
         radioProc.running = true;
+        if (wifi)
+            wifiProc.running = true;
     }
 
     property bool _dirty: false
@@ -235,6 +241,43 @@ Singleton {
         });
     }
 
+    // Per-SSID radio details from the last scan (no rescan is triggered):
+    // { "<ssid>": { bands: ["2.4", "5"], bssid, channel, rate } }, where
+    // bssid/channel/rate describe the access point in use, else the strongest.
+    property var wifiDetails: ({})
+
+    function band(mhz: int): string {
+        return mhz >= 5925 ? "6" : mhz >= 4900 ? "5" : "2.4";
+    }
+
+    function _parseWifi(text: string): void {
+        const out = {};
+        for (const line of text.split("\n")) {
+            if (line === "")
+                continue;
+            // IN-USE:SSID:BSSID:FREQ:CHAN:RATE:SIGNAL
+            const f = _fields(line);
+            const ssid = f[1];
+            if (ssid === "")
+                continue;
+            const d = out[ssid] ?? (out[ssid] = { bands: [], bssid: "", channel: "", rate: "", _best: -1 });
+            const b = band(parseInt(f[3]));
+            if (!d.bands.includes(b))
+                d.bands.push(b);
+            const score = f[0] === "*" ? 1000 : parseInt(f[6]);
+            if (score > d._best) {
+                d._best = score;
+                d.bssid = f[2];
+                d.channel = f[4];
+                d.rate = f[5];
+                d.band = b;
+            }
+        }
+        for (const k in out)
+            out[k].bands.sort((a, b) => parseFloat(a) - parseFloat(b));
+        wifiDetails = out;
+    }
+
     function _finished(): void {
         if (devProc.running || profProc.running)
             return;
@@ -263,6 +306,14 @@ Singleton {
                 root._parseProfiles(text);
                 root._finished();
             }
+        }
+    }
+
+    Process {
+        id: wifiProc
+        command: ["nmcli", "-t", "-f", "IN-USE,SSID,BSSID,FREQ,CHAN,RATE,SIGNAL", "device", "wifi", "list", "--rescan", "no"]
+        stdout: StdioCollector {
+            onStreamFinished: root._parseWifi(text)
         }
     }
 

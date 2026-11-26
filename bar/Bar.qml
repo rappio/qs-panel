@@ -54,9 +54,12 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacing
 
+            ScreenSharing {}
+            MicInUse {}
             BrightnessLevel {}
             Battery {}
             Cpu {}
+            GpuStatus {}
             BluetoothStatus {}
             Network {}
             Volume {}

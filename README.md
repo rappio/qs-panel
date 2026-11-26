@@ -28,7 +28,7 @@ qs -p . ipc call network open vpn         # wifi | devices | saved | vpn
 qs -p . ipc call notifications toggle     # notification center (also: clear)
 qs -p . ipc call dnd toggle               # Do Not Disturb (also: on, off, status)
 qs -p . ipc call power menu               # power menu
-qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock | battery
+qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock | battery | gpu
 ```
 
 ## Layout
@@ -36,10 +36,11 @@ qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nig
 - `shell.qml` – entry point: one bar per screen, OSD, popups, IPC handlers
 - `config/` – theme and user settings (`~/.local/state/quickshell/by-shell/qs-panel/settings.json`)
 - `services/` – singletons holding state (keyboard, audio, brightness, network,
-  notifications, CPU, night light, idle inhibit, power, battery, bluetooth agent)
+  notifications, CPU, GPU, night light, idle inhibit, power, battery, bluetooth agent,
+  screen sharing)
 - `bar/` – bar and its modules
 - `osd/` – on-screen display (layout, volume, microphone, brightness)
-- `popups/` – network, brightness, sound, bluetooth (+ pairing dialog), battery, night light,
+- `popups/` – network, brightness, sound, bluetooth (+ pairing dialog), battery, GPU, night light,
   clock/calendar/world time, notification popups and center, power menu
 - `scripts/bt-agent` – BlueZ pairing agent (needs `python-gobject`); prompts show in the pairing dialog
 - `scripts/panel-shutdown` – logout/reboot/poweroff wrapper that detaches from the panel's cgroup
@@ -64,3 +65,12 @@ qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nig
   `asusctl battery limit`.
 - The pairing agent registers itself as BlueZ's default agent, so it takes over
   from `blueman-applet` while the panel runs.
+- The GPU pill reads only the card's runtime power state from sysfs. `cardwire`
+  and `nvidia-smi` run only while the GPU popup is open (`nvidia-smi` only when
+  the card is already awake), so the panel never touches the card in the
+  background.
+- The screen-sharing pill follows Hyprland's `screencast` event; the microphone
+  pill shows while an app records (level meters and monitor captures excluded).
+- The bell on a notification mutes popups from that app (`mutedApps` in the
+  settings file). Muted notifications still reach the notification center, and
+  critical ones still pop up.

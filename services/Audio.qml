@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 
 // Default output/input device state. `outputChanged` / `inputChanged` fire
@@ -24,6 +25,37 @@ Singleton {
     // Playback streams. Note `isSink` is true for these as well (it describes
     // the stream's direction, same as for output devices), so match on type.
     readonly property var streams: Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioOutStream && n.audio)
+
+    // Apps recording from a microphone. Level meters (pavucontrol, visualisers)
+    // and captures of what is playing (monitor streams) are not counted.
+    // Tracked separately from `recording`: properties (needed by the filter
+    // below) are only filled in for tracked nodes.
+    readonly property var recordStreams: Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioInStream)
+    readonly property var recording: recordStreams.filter(n => {
+        if (!n.audio || !n.ready)
+            return false;
+        const p = n.properties ?? {};
+        if (p["stream.monitor"] === "true" || p["stream.capture.sink"] === "true")
+            return false;
+        if (/peak detect/i.test(p["media.name"] ?? ""))
+            return false;
+        return !/pavucontrol|cava|quickshell/i.test([p["application.name"], p["application.process.binary"]].join(" "));
+    })
+
+    // Players that expose media controls (MPRIS) and have a track loaded or playing.
+    // Some apps register twice (VLC does); keep one entry per app and track.
+    readonly property var players: {
+        const seen = [];
+        return Mpris.players.values.filter(p => {
+            if (p.trackTitle === "" && !p.isPlaying)
+                return false;
+            const key = p.identity + "\n" + p.trackTitle;
+            if (seen.includes(key))
+                return false;
+            seen.push(key);
+            return true;
+        });
+    }
 
     function deviceName(node: var): string {
         return node.description || node.nickname || node.name;
@@ -73,7 +105,7 @@ Singleton {
 
     // Node properties are only populated while the node is tracked.
     PwObjectTracker {
-        objects: [root.sink, root.source, ...root.sinks, ...root.sources, ...root.streams]
+        objects: [root.sink, root.source, ...root.sinks, ...root.sources, ...root.streams, ...root.recordStreams]
     }
 
     Connections {

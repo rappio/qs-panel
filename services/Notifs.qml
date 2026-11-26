@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
+import qs.config
 
 // Notification daemon state: history, live popups, Do Not Disturb.
 Singleton {
@@ -35,6 +36,20 @@ Singleton {
             _popupIds = [];
         else
             _closedAt = Date.now();
+    }
+
+    // Muted apps still land in the notification center, but show no popup
+    // (critical ones excepted, as with Do Not Disturb).
+    function isMuted(app: string): bool {
+        return app !== "" && Settings.data.mutedApps.includes(app);
+    }
+
+    function setMuted(app: string, on: bool): void {
+        if (app === "" || on === isMuted(app))
+            return;
+        Settings.data.mutedApps = on ? [...Settings.data.mutedApps, app] : Settings.data.mutedApps.filter(a => a !== app);
+        if (on)
+            _popupIds = _popupIds.filter(id => !list.some(n => n.id === id && n.appName === app));
     }
 
     function hidePopup(n: var): void {
@@ -74,7 +89,7 @@ Singleton {
             if (root._isLayoutNotice(n))
                 return; // left untracked, so it is dropped
             n.tracked = true;
-            const show = !root.centerOpen && (!root.dnd || n.urgency === NotificationUrgency.Critical);
+            const show = !root.centerOpen && ((!root.dnd && !root.isMuted(n.appName)) || n.urgency === NotificationUrgency.Critical);
             const others = root._popupIds.filter(id => id !== n.id);
             root._popupIds = show ? [...others, n.id] : others;
         }

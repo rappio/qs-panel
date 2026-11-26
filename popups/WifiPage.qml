@@ -58,6 +58,7 @@ ColumnLayout {
 
             required property var modelData
             readonly property bool open: page.expanded === modelData.name
+            readonly property var details: Net.wifiDetails[modelData.name] ?? null
 
             width: ListView.view.width
             onClicked: page.activate(modelData)
@@ -89,6 +90,8 @@ ColumnLayout {
                             font.pixelSize: Theme.fontSize - 2
                             text: {
                                 const parts = [WifiSecurityType.toString(row.modelData.security), Math.round(row.modelData.signalStrength * 100) + "%"];
+                                if (row.details)
+                                    parts.push(row.details.bands.join("/") + " GHz");
                                 if (row.modelData.stateChanging || row.modelData.connected)
                                     parts.unshift(ConnectionState.toString(row.modelData.state));
                                 else if (page.saved(row.modelData))
@@ -105,6 +108,16 @@ ColumnLayout {
                     }
                 }
 
+                // Access point in use.
+                Label {
+                    visible: row.open && row.modelData.connected && row.details !== null
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Theme.fgMuted
+                    font.pixelSize: Theme.fontSize - 2
+                    text: row.details ? row.details.band + " GHz · channel " + row.details.channel + " · " + row.details.rate + " · " + row.details.bssid : ""
+                }
+
                 // Connected: actions. Unknown secured network: password form.
                 RowLayout {
                     visible: row.open
@@ -117,6 +130,7 @@ ColumnLayout {
                         password: true
                         placeholder: "Password"
                         onVisibleChanged: if (visible) focusInput()
+                        Component.onCompleted: if (visible && row.open) focusInput()
                         onAccepted: join.clicked()
                     }
                     TextButton {
@@ -140,6 +154,21 @@ ColumnLayout {
                         onClicked: {
                             row.modelData.disconnect();
                             page.expanded = "";
+                        }
+                    }
+                    // Drop the saved password and ask for it again.
+                    TextButton {
+                        visible: row.modelData.connected && page.secured(row.modelData) && page.saved(row.modelData)
+                        text: "New password"
+                        onClicked: {
+                            // Forgetting rebuilds the list and destroys this
+                            // row, so take what is needed first.
+                            const net = row.modelData;
+                            page.expanded = net.name;
+                            if (net.known)
+                                net.forget();
+                            else
+                                Net.forgetByName(net.name);
                         }
                     }
                     TextButton {

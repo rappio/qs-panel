@@ -75,6 +75,29 @@ LazyLoader {
                     }
                 }
 
+                // Muted apps; click one to unmute it.
+                Flow {
+                    visible: Settings.data.mutedApps.length > 0
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Label {
+                        height: 30
+                        verticalAlignment: Text.AlignVCenter
+                        text: "Muted:"
+                        color: Theme.fgMuted
+                    }
+                    Repeater {
+                        model: Settings.data.mutedApps
+
+                        TextButton {
+                            required property string modelData
+                            text: modelData + "  \u{f0156}" // close
+                            onClicked: Notifs.setMuted(modelData, false)
+                        }
+                    }
+                }
+
                 Label {
                     visible: Notifs.list.length === 0
                     Layout.fillWidth: true

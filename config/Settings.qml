@@ -42,6 +42,9 @@ Singleton {
             // Battery warnings fire when the charge falls to these levels (%).
             property int batteryLow: 20
             property int batteryCritical: 10
+
+            // Apps (by notification app name) whose notifications show no popup.
+            property list<string> mutedApps: []
         }
     }
 }

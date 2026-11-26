@@ -4,9 +4,11 @@ import Quickshell
 import Quickshell.Services.Notifications
 import Quickshell.Widgets
 import qs.config
+import qs.services
 import qs.ui
 
-// One notification: icon, app, summary, body, actions. Click dismisses.
+// One notification: icon, app, summary, body, actions. Click dismisses; the
+// bell mutes popups from that app.
 Rectangle {
     id: root
 
@@ -55,12 +57,26 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 2
 
-            Label {
-                Layout.fillWidth: true
-                visible: text !== ""
-                text: root.notification.appName
-                color: Theme.fgMuted
-                font.pixelSize: Theme.fontSize - 2
+            RowLayout {
+                visible: root.notification.appName !== ""
+                spacing: 4
+
+                Label {
+                    Layout.fillWidth: true
+                    text: root.notification.appName
+                    color: Theme.fgMuted
+                    font.pixelSize: Theme.fontSize - 2
+                    elide: Text.ElideRight
+                }
+                // Mute / unmute popups from this app.
+                IconButton {
+                    readonly property bool muted: Notifs.isMuted(root.notification.appName)
+                    implicitWidth: 22
+                    implicitHeight: 22
+                    icon: muted ? "\u{f009b}" : "\u{f009c}" // bell_off / bell_outline
+                    tint: muted ? Theme.yellow : Theme.fgMuted
+                    onClicked: Notifs.setMuted(root.notification.appName, !muted)
+                }
             }
             Label {
                 Layout.fillWidth: true
