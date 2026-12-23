@@ -1,8 +1,10 @@
 -- display_policy.lua: screen layout for Hyprland's Lua config, driven by the
 -- panel's Displays popup.
 --
--- Install: copy or symlink this file to ~/.config/hypr/display_policy.lua and
--- add `require("display_policy")` to hyprland.lua.
+-- Install: copy this file to ~/.config/hypr/display_policy.lua and add
+-- `require("display_policy")` to hyprland.lua. Don't symlink it into a git
+-- checkout: Hyprland reloads on config changes, and a reload while git has the
+-- file removed (pull, checkout, rebase) leaves the module unloaded.
 --
 -- Lays out the internal (laptop) screen and the external monitors from
 -- ~/.config/hypr/display_prefs.lua, which the Displays popup writes (hand

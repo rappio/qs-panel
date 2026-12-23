@@ -148,11 +148,17 @@ leaves you without a picture.
 The popup drives `hypr/display_policy.lua`, a small module for Hyprland's Lua
 config (`hyprland.lua`). The module applies the saved layout at startup and
 whenever a monitor is plugged in or removed. Without it the popup lists your
-screens, but changes have no effect. To install it:
+screens, but changes have no effect. To install it, copy it next to your
+config:
 
 ```sh
-ln -s ~/.config/quickshell/panel/hypr/display_policy.lua ~/.config/hypr/
+cp ~/.config/quickshell/panel/hypr/display_policy.lua ~/.config/hypr/
 ```
+
+Copy it rather than symlink it. Hyprland reloads when a config file changes,
+and git briefly removes files during a pull or checkout. A reload in that
+moment fails, and the module stays unloaded until the next reload. Copy it
+again after updates.
 
 Then add to `hyprland.lua`:
 
