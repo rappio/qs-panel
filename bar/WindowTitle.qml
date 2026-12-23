@@ -13,7 +13,7 @@ Pill {
     // Hyprland.activeToplevel stays null until the first focus event after
     // startup, so derive the focused window from the wayland handle instead.
     readonly property HyprlandToplevel toplevel: Hyprland.toplevels.values.find(t => t.wayland?.activated) ?? null
-    readonly property bool mine: toplevel !== null && toplevel.monitor === Hyprland.monitorFor(screen)
+    readonly property bool mine: toplevel !== null && toplevel.monitor?.name === screen?.name
 
     visible: mine && label.text !== ""
 
@@ -32,7 +32,7 @@ Pill {
         // text elides inside it.
         BarText {
             id: label
-            Layout.maximumWidth: root.screen.width < 2000 ? 240 : 420
+            Layout.maximumWidth: (root.screen?.width ?? 0) < 2000 ? 240 : 420
             text: root.mine ? root.toplevel.title : ""
             color: Theme.blue
             elide: Text.ElideRight

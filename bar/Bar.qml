@@ -17,11 +17,6 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: "transparent"
 
-    IdleInhibitor {
-        window: root
-        enabled: Idle.inhibited
-    }
-
     Item {
         anchors.fill: parent
         anchors.margins: Theme.barMargin

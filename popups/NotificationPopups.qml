@@ -50,9 +50,11 @@ LazyLoader {
                     color: Theme.bg
 
                     // Critical notifications stay until dismissed.
+                    // expireTimeout is the sender's value in milliseconds (notify-send -t);
+                    // -1 means "server default".
                     Timer {
                         running: card.modelData.urgency !== NotificationUrgency.Critical
-                        interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout * 1000 : 6000
+                        interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout : 6000
                         onTriggered: Notifs.hidePopup(card.modelData)
                     }
                 }

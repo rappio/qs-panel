@@ -2,6 +2,15 @@
 
 Quickshell panel for Hyprland, replacing wayle on this laptop.
 
+## Requirements
+
+- Quickshell 0.3 (built against the installed Qt) on Hyprland
+- Fonts: Noto Sans (bar labels) and CaskaydiaCove Nerd Font (icons, popups)
+- NetworkManager (`nmcli`), PipeWire, BlueZ, UPower, power-profiles-daemon
+- `brightnessctl`, `hyprsunset`, `hyprshutdown`, `notify-send`, `python-gobject`
+- Optional: `asusctl` (battery charge limit), `cardwire` and `nvidia-smi`
+  (GPU popup), `pavucontrol` (Mixer button)
+
 ## Run
 
 ```sh
@@ -31,6 +40,41 @@ scripts/panel-switch toggle
 scripts/panel-switch status
 scripts/panel-switch qs --no-restart   # only from the next login
 ```
+
+## Bar
+
+Left: power menu, workspaces, window title, night light, idle inhibit.
+Centre: keyboard layout. Right: screen sharing and microphone (only while in
+use), brightness, battery, CPU, GPU, Bluetooth, network, volume, tray, clock,
+notifications.
+
+Left click opens the module's popup. Other actions:
+
+| Module | Right click | Scroll |
+|---|---|---|
+| Night light | on/off | |
+| Microphone | mute the microphone | |
+| Brightness | | step up/down |
+| Battery | next power profile | |
+| Bluetooth | adapter on/off | |
+| Volume | mute | volume |
+| Tray icon | menu (middle click: secondary action) | |
+| Notifications | Do Not Disturb | |
+
+Clicking the keyboard pill switches to the next layout.
+
+## Settings
+
+`~/.local/state/quickshell/by-shell/qs-panel/settings.json`, created on first
+run and reloaded when edited. The popups write most of these:
+
+- `sunsetMode` (`off` | `on` | `schedule` | `sun`), `sunsetTemperature`,
+  `sunsetGamma`, `sunsetFrom`, `sunsetTo`, `latitude`, `longitude` – night light
+- `timezones` – world clock (IANA names)
+- `batteryLow`, `batteryCritical` – warning levels in percent
+- `mutedApps` – apps whose notifications show no popup
+
+Colours, fonts and sizes are in `config/Theme.qml`.
 
 ## IPC
 

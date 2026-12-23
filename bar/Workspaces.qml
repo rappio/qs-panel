@@ -16,11 +16,33 @@ Pill {
     leftMargin: 0
     rightMargin: 0
 
+    // When every output disappears (sleep, DPMS, undock) Hyprland parks the
+    // workspaces on a "FALLBACK" monitor Quickshell never tracks, and moves
+    // them back without events Quickshell applies, leaving ws.monitor stale
+    // and the pill empty. Re-read the state from Hyprland after monitor changes.
+    Connections {
+        target: Hyprland
+        function onRawEvent(event: HyprlandEvent): void {
+            if (event.name.startsWith("monitoradded") || event.name.startsWith("monitorremoved"))
+                resync.restart();
+        }
+    }
+
+    Timer {
+        id: resync
+        interval: 500
+        onTriggered: {
+            Hyprland.refreshMonitors();
+            Hyprland.refreshWorkspaces();
+        }
+    }
+
     RowLayout {
         spacing: 0
 
         Repeater {
-            model: Hyprland.workspaces.values.filter(ws => ws.id > 0 && ws.monitor === root.monitor)
+            // Match by name: monitor objects can be recreated on hotplug.
+            model: Hyprland.workspaces.values.filter(ws => ws.id > 0 && ws.monitor && ws.monitor.name === root.screen?.name)
 
             Rectangle {
                 id: entry
