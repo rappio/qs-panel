@@ -1,54 +1,128 @@
 # qs-panel
 
-Quickshell panel for Hyprland, replacing wayle on this laptop.
+A desktop bar and set of popups for [Hyprland](https://hyprland.org), written
+in QML for [Quickshell](https://quickshell.org). It replaces a status bar such
+as waybar or wayle with one process that also handles notifications, OSDs,
+Bluetooth pairing and the power menu.
+
+It was built for one setup (an Arch Linux laptop with Hyprland and a Tokyo
+Night theme), so a few parts assume laptop hardware: battery, backlight, an
+internal screen named `eDP-1`, and an NVIDIA GPU for the GPU popup. Without an
+optional tool, the feature that uses it is unavailable.
+
+## Features
+
+- **Bar**: workspaces with app icons, focused window title, keyboard layout,
+  CPU, GPU, battery, brightness, volume, network, Bluetooth, system tray,
+  clock and notifications. It runs on every screen.
+- **Popups** for each module:
+  - Sound: default output and input devices, per-app volume, media controls.
+  - Network: Wi-Fi, wired devices, saved profiles with IP/DNS editing, VPN, and
+    a "portal mode" for captive-portal logins.
+  - Bluetooth, including a pairing agent with confirmation prompts.
+  - Brightness, battery and power profile, GPU state.
+  - Night light (`hyprsunset`): always on, on a schedule, or from sunset to sunrise.
+  - Clock with a calendar and world clocks.
+  - **Displays**: layout and per-screen mode, scale, rotation and adaptive sync,
+    with a 15 s "keep or revert" safety net (see [Displays](#displays)).
+- **Notifications**: popups, a notification center, Do Not Disturb, and muting
+  per app.
+- **OSD** for volume, microphone, brightness and keyboard layout switches.
+- **Indicators** for screen sharing and microphone use, shown only while active.
+- **Idle inhibit** toggle that keeps working while a window is fullscreen.
+- **Power menu**: displays, lock, suspend, log out, reboot, power off.
+- **IPC** for keybindings (see [IPC](#ipc)).
 
 ## Requirements
 
-- Quickshell 0.3 (built against the installed Qt) on Hyprland
+- Hyprland, and Quickshell 0.3 built against your installed Qt
 - Fonts: Noto Sans (bar labels) and CaskaydiaCove Nerd Font (icons, popups)
-- NetworkManager (`nmcli`), PipeWire, BlueZ, UPower, power-profiles-daemon
-- `brightnessctl`, `hyprsunset`, `hyprshutdown`, `notify-send`, `python-gobject`
-- Optional: `asusctl` (battery charge limit), `cardwire` and `nvidia-smi`
-  (GPU popup), `pavucontrol` (Mixer button)
+- NetworkManager, PipeWire with WirePlumber, BlueZ, UPower,
+  power-profiles-daemon, systemd
+- `brightnessctl`, `hyprsunset`, `hyprshutdown`, `notify-send`, `wl-clipboard`,
+  `python-gobject` (Bluetooth pairing agent)
+- Optional:
+  - `asusctl`: battery charge limit on ASUS laptops
+  - `cardwire` and `nvidia-smi`: details in the GPU popup
+  - `pavucontrol`: the Mixer button
 
-## Run
+## Install
+
+These steps are for Arch Linux; other distributions have packages with
+similar names.
+
+1. Install the dependencies:
+
+   ```sh
+   sudo pacman -S --needed quickshell networkmanager pipewire wireplumber \
+       bluez bluez-utils upower power-profiles-daemon brightnessctl \
+       hyprsunset hyprshutdown libnotify wl-clipboard python-gobject \
+       noto-fonts ttf-cascadia-code-nerd
+   sudo pacman -S --needed pavucontrol     # optional: Mixer button
+   ```
+
+2. Enable the services the panel talks to, if they aren't running yet:
+
+   ```sh
+   sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon
+   ```
+
+3. Clone the panel into Quickshell's config directory. You can also clone it
+   anywhere and symlink it to `~/.config/quickshell/panel`.
+
+   ```sh
+   git clone https://github.com/rappio/qs-panel ~/.config/quickshell/panel
+   ```
+
+4. Stop your current bar and notification daemon (waybar, mako, dunst,
+   swaync, ...) and remove them from your autostart. Only one program can be
+   the notification server, so the panel's notifications stay inactive while
+   another one runs.
+
+5. Start the panel and try it:
+
+   ```sh
+   qs -c panel
+   ```
+
+6. Start it with Hyprland: in `hyprland.conf` add the line below, or the same
+   command in your autostart if you use the Lua config.
+
+   ```ini
+   exec-once = qs -c panel
+   ```
+
+7. Optional: bind panel actions to keys, for example:
+
+   ```ini
+   bind = SUPER, N, exec, qs -c panel ipc call notifications toggle
+   bind = SUPER, Escape, exec, qs -c panel ipc call power menu
+   ```
+
+   [IPC](#ipc) lists all commands.
+
+To update, run `git -C ~/.config/quickshell/panel pull`. A running panel
+reloads the changed files by itself.
+
+### Development
 
 ```sh
-qs -p .                       # from this directory
-QSP_BAR_EDGE=top qs -p .      # top edge, to run beside wayle during development
+qs -p .                         # run from the repository
+QSP_BAR_EDGE=top qs -p .        # bar on the top edge, e.g. beside another bar
+dbus-run-session -- qs -p .     # test notifications without stopping your daemon
 ```
 
-Qt logs a harmless `qt.qpa.wayland.textinput` warning whenever keyboard focus
-leaves a popup that has a text field. It can only be silenced at launch:
+Quickshell reloads the config when a file changes. Qt logs a harmless
+`qt.qpa.wayland.textinput` warning when focus leaves a popup with a text field.
+It can only be silenced at launch:
 
 ```sh
 qs -c panel --log-rules 'qt.qpa.wayland.textinput.warning=false'
 ```
 
-Once installed as `~/.config/quickshell/panel` (symlink to this repo), use `qs -c panel`.
+## Using the bar
 
-## Switching with wayle
-
-`scripts/panel-launch` starts this panel or wayle, whichever is selected; use
-it as the session's bar command. `scripts/panel-switch` changes the selection
-and swaps the running bar:
-
-```sh
-scripts/panel-switch qs        # use this panel (now and at login)
-scripts/panel-switch wayle     # back to wayle
-scripts/panel-switch toggle
-scripts/panel-switch status
-scripts/panel-switch qs --no-restart   # only from the next login
-```
-
-## Bar
-
-Left: power menu, workspaces, window title, night light, idle inhibit.
-Centre: keyboard layout. Right: screen sharing and microphone (only while in
-use), brightness, battery, CPU, GPU, Bluetooth, network, volume, tray, clock,
-notifications.
-
-Left click opens the module's popup. Other actions:
+Left click opens a module's popup. Other actions:
 
 | Module | Right click | Scroll |
 |---|---|---|
@@ -63,82 +137,108 @@ Left click opens the module's popup. Other actions:
 
 Clicking the keyboard pill switches to the next layout.
 
+## Displays
+
+Power menu → **Displays** sets the layout (laptop only, external only, extend
+left or right, mirror) and each screen's resolution, refresh rate, scale,
+rotation and adaptive sync. A change applies at once and reverts after 15
+seconds unless you press **Keep**, so a mode your screen can't show never
+leaves you without a picture.
+
+The popup drives a small Lua module in the Hyprland config
+(`display_policy.lua`, which needs Hyprland's Lua config) through `hyprctl eval`.
+It applies the saved layout at startup and when monitors are plugged in. That
+module is not part of this repository yet. Without it the popup lists your
+screens, but changes have no effect.
+
 ## Settings
 
-`~/.local/state/quickshell/by-shell/qs-panel/settings.json`, created on first
-run and reloaded when edited. The popups write most of these:
+Settings live in `~/.local/state/quickshell/by-shell/qs-panel/settings.json`.
+The file is created on first run and reloaded when edited. The popups write
+most of these:
 
 - `sunsetMode` (`off` | `on` | `schedule` | `sun`), `sunsetTemperature`,
-  `sunsetGamma`, `sunsetFrom`, `sunsetTo`, `latitude`, `longitude` – night light
-- `timezones` – world clock (IANA names)
-- `batteryLow`, `batteryCritical` – warning levels in percent
-- `mutedApps` – apps whose notifications show no popup
+  `sunsetGamma`, `sunsetFrom`, `sunsetTo`, `latitude`, `longitude`: night light
+- `timezones`: world clocks (IANA names such as `Europe/Paris`)
+- `batteryLow`, `batteryCritical`: warning levels in percent (default 20 and 10)
+- `mutedApps`: apps whose notifications show no popup
 
-Colours, fonts and sizes are in `config/Theme.qml`.
+Colours, fonts and sizes are in `config/Theme.qml`. The bar sits at the bottom
+by default; set `QSP_BAR_EDGE=top` to move it to the top.
 
 ## IPC
 
+Bind these to keys in Hyprland. Use `qs -c panel` for an installed panel, or
+`qs -p .` from the repository:
+
 ```sh
-qs -p . ipc call keyboard next            # switch layout and show the OSD
-qs -p . ipc call keyboard osd             # show the layout OSD only
-qs -p . ipc call network toggle           # open/close the network panel
-qs -p . ipc call network open vpn         # wifi | devices | saved | vpn
-qs -p . ipc call notifications toggle     # notification center (also: clear)
-qs -p . ipc call dnd toggle               # Do Not Disturb (also: on, off, status)
-qs -p . ipc call power menu               # power menu
-qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock | battery | gpu | displays
-qs -p . ipc call displays layout extend   # laptop | external | extend | mirror (previewed)
-qs -p . ipc call displays keep            # keep the previewed change (also: revert, status)
+qs -c panel ipc call keyboard next            # switch layout and show the OSD
+qs -c panel ipc call keyboard osd             # show the layout OSD only
+qs -c panel ipc call network toggle           # open/close the network panel
+qs -c panel ipc call network open vpn         # wifi | devices | saved | vpn
+qs -c panel ipc call notifications toggle     # notification center (also: clear)
+qs -c panel ipc call dnd toggle               # Do Not Disturb (also: on, off, status)
+qs -c panel ipc call power menu               # power menu
+qs -c panel ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock | battery | gpu | displays
+qs -c panel ipc call displays layout extend   # laptop | external | extend | mirror (previewed)
+qs -c panel ipc call displays keep            # keep the previewed change (also: revert, status)
 ```
 
-## Layout
+## Switching between this panel and wayle
 
-- `shell.qml` – entry point: one bar per screen, OSD, popups, IPC handlers
-- `config/` – theme and user settings (`~/.local/state/quickshell/by-shell/qs-panel/settings.json`)
-- `services/` – singletons holding state (keyboard, audio, brightness, network,
-  notifications, CPU, GPU, night light, idle inhibit, power, battery, bluetooth agent,
-  screen sharing, displays)
-- `bar/` – bar and its modules
-- `icons/` – monochrome app logos for workspaces and the window title (from wayle; see `icons/README.md`)
-- `osd/` – on-screen display (layout, volume, microphone, brightness)
-- `popups/` – network, brightness, sound, bluetooth (+ pairing dialog), battery, GPU, night light,
-  clock/calendar/world time, notification popups and center, power menu, displays
-- `scripts/bt-agent` – BlueZ pairing agent (needs `python-gobject`); prompts show in the pairing dialog
-- `scripts/panel-launch`, `scripts/panel-switch` – choose between this panel and wayle
-- `scripts/panel-shutdown` – logout/reboot/poweroff wrapper that detaches from the panel's cgroup
-- `ui/` – shared controls
+If you use [wayle](https://github.com/wayle-rs/wayle) and want to keep it as a
+fallback, `scripts/panel-launch` starts whichever of the two is selected. Use
+it as the session's bar command. `scripts/panel-switch` changes the selection
+and swaps the running bar:
+
+```sh
+scripts/panel-switch qs        # use this panel (now and at login)
+scripts/panel-switch wayle     # back to wayle
+scripts/panel-switch toggle
+scripts/panel-switch status
+scripts/panel-switch qs --no-restart   # only from the next login
+```
+
+## Project layout
+
+- `shell.qml`: entry point (one bar per screen, OSD, popups, IPC handlers)
+- `config/`: theme, app icon table and user settings
+- `services/`: singletons holding state (keyboard, audio, brightness, network,
+  notifications, CPU, GPU, night light, idle inhibit, power, battery,
+  Bluetooth agent, screen sharing, displays)
+- `bar/`: the bar and its modules
+- `popups/`: the popups, notification center and power menu
+- `osd/`: on-screen display
+- `ui/`: shared controls
+- `icons/`: monochrome app logos (see `icons/README.md`)
+- `scripts/bt-agent`: BlueZ pairing agent; its prompts show in the pairing dialog
+- `scripts/panel-shutdown`: logout/reboot/power-off wrapper that runs outside
+  the panel's cgroup, so closing the panel doesn't cancel it
+- `scripts/panel-launch`, `scripts/panel-switch`: choose between this panel and wayle
 
 ## Notes
 
-- The layout OSD shows only manual switches. Layout changes that follow a window
-  focus change within 300 ms are treated as `hyprland-per-window-layout` and ignored.
-- `services/Net.qml` uses `Quickshell.Networking` for Wi-Fi and `nmcli` for
-  device details, saved profiles, IP/DNS editing and VPN.
-- Portal mode (lock button in the network panel header, or per profile under
-  Saved) turns off DNS-over-TLS and DNSSEC for that connection and routes
-  lookups to the network's own DNS, so captive-portal logins resolve. Lookups on
-  that network are unencrypted while it is on.
-- Do Not Disturb also mutes Slack/Teams playback streams, replacing `wayle-dnd`.
-- Only one process can own `org.freedesktop.Notifications`. While wayle runs,
-  this panel's notification server stays inactive; test it in isolation with
-  `dbus-run-session -- qs -p .`.
-- Battery warnings are sent as notifications at `batteryLow` (20%) and
-  `batteryCritical` (10%) from the settings file. The charge limit uses
-  `asusctl battery limit`.
-- The pairing agent registers itself as BlueZ's default agent, so it takes over
-  from `blueman-applet` while the panel runs.
-- The GPU pill reads only the card's runtime power state from sysfs. `cardwire`
-  and `nvidia-smi` run only while the GPU popup is open (`nvidia-smi` only when
-  the card is already awake), so the panel never touches the card in the
-  background.
-- The screen-sharing pill follows Hyprland's `screencast` event; the microphone
-  pill shows while an app records (level meters and monitor captures excluded).
-- The bell on a notification mutes popups from that app (`mutedApps` in the
-  settings file). Muted notifications still reach the notification center, and
-  critical ones still pop up.
-- Displays (power menu → Displays) sets the layout (laptop only, external only,
-  extend, mirror) and each screen's mode, scale, rotation and adaptive sync. A
-  change is applied live through `hyprctl eval 'display_preview(...)'` and
-  reverts after 15 s unless kept. Keep writes `~/.config/hypr/display_prefs.lua`,
-  which `~/.config/hypr/display_policy.lua` (part of the Hyprland config, not
-  this repo) applies at startup and on monitor hotplug.
+- The layout OSD shows only manual switches. Layout changes within 300 ms of a
+  focus change are treated as per-window layout switching
+  (`hyprland-per-window-layout`) and ignored.
+- Wi-Fi uses `Quickshell.Networking`. Device details, saved profiles, IP/DNS
+  editing and VPN use `nmcli`.
+- Portal mode (lock button in the network popup header, or per profile under
+  Saved) turns off DNS-over-TLS and DNSSEC for that connection and uses the
+  network's own DNS, so captive-portal logins resolve. Lookups on that network
+  are unencrypted while it is on.
+- Do Not Disturb also mutes Slack and Teams playback streams.
+- The Bluetooth pairing agent registers as BlueZ's default agent, so it takes
+  over from `blueman-applet` while the panel runs.
+- The GPU pill reads only the card's runtime power state from sysfs.
+  `cardwire` and `nvidia-smi` run only while the GPU popup is open
+  (`nvidia-smi` only when the card is already awake), so the panel never wakes
+  a sleeping discrete GPU.
+- The microphone pill ignores level meters and monitor captures.
+- Muted apps' notifications still reach the notification center, and critical
+  ones still pop up.
+
+## License
+
+MIT, see `LICENSE`. The app icons come from wayle, Simple Icons, Tabler Icons
+and Lucide under their own licenses; see `icons/README.md`.
