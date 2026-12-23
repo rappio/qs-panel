@@ -86,7 +86,9 @@ qs -p . ipc call network open vpn         # wifi | devices | saved | vpn
 qs -p . ipc call notifications toggle     # notification center (also: clear)
 qs -p . ipc call dnd toggle               # Do Not Disturb (also: on, off, status)
 qs -p . ipc call power menu               # power menu
-qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock | battery | gpu
+qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nightlight | clock | battery | gpu | displays
+qs -p . ipc call displays layout extend   # laptop | external | extend | mirror (previewed)
+qs -p . ipc call displays keep            # keep the previewed change (also: revert, status)
 ```
 
 ## Layout
@@ -95,12 +97,12 @@ qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nig
 - `config/` – theme and user settings (`~/.local/state/quickshell/by-shell/qs-panel/settings.json`)
 - `services/` – singletons holding state (keyboard, audio, brightness, network,
   notifications, CPU, GPU, night light, idle inhibit, power, battery, bluetooth agent,
-  screen sharing)
+  screen sharing, displays)
 - `bar/` – bar and its modules
 - `icons/` – monochrome app logos for workspaces and the window title (from wayle; see `icons/README.md`)
 - `osd/` – on-screen display (layout, volume, microphone, brightness)
 - `popups/` – network, brightness, sound, bluetooth (+ pairing dialog), battery, GPU, night light,
-  clock/calendar/world time, notification popups and center, power menu
+  clock/calendar/world time, notification popups and center, power menu, displays
 - `scripts/bt-agent` – BlueZ pairing agent (needs `python-gobject`); prompts show in the pairing dialog
 - `scripts/panel-launch`, `scripts/panel-switch` – choose between this panel and wayle
 - `scripts/panel-shutdown` – logout/reboot/poweroff wrapper that detaches from the panel's cgroup
@@ -134,3 +136,9 @@ qs -p . ipc call popup toggle clock       # brightness | bluetooth | audio | nig
 - The bell on a notification mutes popups from that app (`mutedApps` in the
   settings file). Muted notifications still reach the notification center, and
   critical ones still pop up.
+- Displays (power menu → Displays) sets the layout (laptop only, external only,
+  extend, mirror) and each screen's mode, scale, rotation and adaptive sync. A
+  change is applied live through `hyprctl eval 'display_preview(...)'` and
+  reverts after 15 s unless kept. Keep writes `~/.config/hypr/display_prefs.lua`,
+  which `~/.config/hypr/display_policy.lua` (part of the Hyprland config, not
+  this repo) applies at startup and on monitor hotplug.

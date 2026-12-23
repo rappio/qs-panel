@@ -32,6 +32,7 @@ ShellRoot {
     ClockPanel {}
     BatteryPanel {}
     GpuPanel {}
+    DisplaysPanel {}
     PairingDialog {}
 
     // qs -c panel ipc call keyboard next|osd
@@ -80,7 +81,7 @@ ShellRoot {
         }
     }
 
-    // qs -c panel ipc call popup toggle brightness|bluetooth|audio|nightlight|clock|battery|gpu
+    // qs -c panel ipc call popup toggle brightness|bluetooth|audio|nightlight|clock|battery|gpu|displays
     IpcHandler {
         target: "popup"
 
@@ -89,6 +90,25 @@ ShellRoot {
         }
         function close(): void {
             Popups.close();
+        }
+    }
+
+    // qs -c panel ipc call displays layout laptop|external|extend|mirror
+    // qs -c panel ipc call displays keep|revert|status
+    IpcHandler {
+        target: "displays"
+
+        function layout(name: string): void {
+            Displays.setLayout(name);
+        }
+        function keep(): void {
+            Displays.keep();
+        }
+        function revert(): void {
+            Displays.revert();
+        }
+        function status(): string {
+            return JSON.stringify({ layout: Displays.layout, pending: Displays.pending, countdown: Displays.countdown, prefs: Displays.prefs });
         }
     }
 

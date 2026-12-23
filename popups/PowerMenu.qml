@@ -7,8 +7,8 @@ import qs.config
 import qs.services
 import qs.ui
 
-// Lock / suspend / logout / reboot / power off. Destructive entries need a
-// second click to confirm.
+// Displays (opens the Displays popup), lock / suspend / logout / reboot /
+// power off. Destructive entries need a second click to confirm.
 LazyLoader {
     active: Power.menuOpen
 
@@ -17,6 +17,7 @@ LazyLoader {
 
         property string armed: ""
         readonly property var entries: [
+            { action: "displays", icon: "\u{f0379}", label: "Displays", confirm: false },
             { action: "lock", icon: "\u{f033e}", label: "Lock", confirm: false },
             { action: "suspend", icon: "\u{f04b2}", label: "Suspend", confirm: false },
             { action: "logout", icon: "\u{f0343}", label: "Log out", confirm: true },

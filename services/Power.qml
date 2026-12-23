@@ -16,11 +16,13 @@ Singleton {
 
     onMenuOpenChanged: if (!menuOpen) _closedAt = Date.now()
 
-    // logout | reboot | poweroff go through scripts/panel-shutdown, which
+    // displays opens the Displays popup. logout | reboot | poweroff go through scripts/panel-shutdown, which
     // detaches hyprshutdown from the panel's cgroup.
     function run(action: string): void {
         menuOpen = false;
-        if (action === "lock")
+        if (action === "displays")
+            Popups.toggle("displays");
+        else if (action === "lock")
             Quickshell.execDetached(["loginctl", "lock-session"]);
         else if (action === "suspend")
             Quickshell.execDetached(["systemctl", "suspend"]);
