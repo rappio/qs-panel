@@ -7,9 +7,9 @@ import Quickshell.Io
 
 // Monitors and their layout, for the Displays popup.
 //
-// Hyprland does the work: ~/.config/hypr/display_policy.lua lays out the
-// laptop panel and the external monitors from ~/.config/hypr/display_prefs.lua,
-// which this service writes. A change is first applied live with
+// Hyprland does the work: display_policy.lua (hypr/ in this repo, installed
+// in ~/.config/hypr) lays out the internal screen and the external monitors
+// from ~/.config/hypr/display_prefs.lua, which this service writes. A change is first applied live with
 // `display_preview(...)` and only written to disk when it is kept; it reverts
 // on its own after `confirmSeconds` (a mode the monitor cannot show must not
 // leave you without a picture).
@@ -21,7 +21,9 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string internalName: "eDP-1"
+    // The internal (laptop) screen: the first eDP/LVDS/DSI output by name, the
+    // same rule display_policy.lua uses. "" on a desktop.
+    readonly property string internalName: monitors.map(m => m.name).filter(n => /^(eDP|LVDS|DSI)/.test(n)).sort()[0] ?? ""
     readonly property int confirmSeconds: 15
 
     // From `hyprctl monitors all -j`, without Hyprland's virtual outputs.
