@@ -145,11 +145,33 @@ rotation and adaptive sync. A change applies at once and reverts after 15
 seconds unless you press **Keep**, so a mode your screen can't show never
 leaves you without a picture.
 
-The popup drives a small Lua module in the Hyprland config
-(`display_policy.lua`, which needs Hyprland's Lua config) through `hyprctl eval`.
-It applies the saved layout at startup and when monitors are plugged in. That
-module is not part of this repository yet. Without it the popup lists your
-screens, but changes have no effect.
+The popup drives `hypr/display_policy.lua`, a small module for Hyprland's Lua
+config (`hyprland.lua`). The module applies the saved layout at startup and
+whenever a monitor is plugged in or removed. Without it the popup lists your
+screens, but changes have no effect. To install it:
+
+```sh
+ln -s ~/.config/quickshell/panel/hypr/display_policy.lua ~/.config/hypr/
+```
+
+Then add to `hyprland.lua`:
+
+```lua
+require("display_policy")
+
+-- optional: a key that turns the laptop screen on/off
+hl.bind("XF86Display", function() laptop_screen_toggle() end, { locked = true })
+```
+
+- With nothing saved, the laptop screen is off while an external monitor is
+  connected, and on otherwise.
+- The internal screen is the first `eDP-*`, `LVDS-*` or `DSI-*` output.
+- Settings are saved to `~/.config/hypr/display_prefs.lua`, keyed by each
+  monitor's description, so they follow the monitor to any port. The popup
+  rewrites that file on every Keep, so hand edits get overwritten.
+- External monitors are placed left to right from x=0. In Extend, the laptop
+  screen goes to their left or right.
+- Errors from the module go to `~/.cache/display_policy.log`.
 
 ## Settings
 
@@ -211,6 +233,7 @@ scripts/panel-switch qs --no-restart   # only from the next login
 - `osd/`: on-screen display
 - `ui/`: shared controls
 - `icons/`: monochrome app logos (see `icons/README.md`)
+- `hypr/display_policy.lua`: Hyprland module behind the Displays popup
 - `scripts/bt-agent`: BlueZ pairing agent; its prompts show in the pairing dialog
 - `scripts/panel-shutdown`: logout/reboot/power-off wrapper that runs outside
   the panel's cgroup, so closing the panel doesn't cancel it
