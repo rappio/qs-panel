@@ -76,11 +76,41 @@ Singleton {
         precision: SystemClock.Minutes
     }
 
+    // hyprsunset exits at once when another CTM manager runs (only one can), e.g.
+    // a hyprsunset the desktop autostarts. Log why and retry a few times; the
+    // count resets whenever night light turns off and on again.
+    property bool _up: true
+    property int _retries: 0
+    property string _lastLine: ""
+    onActiveChanged: {
+        _retries = 0;
+        _up = true;
+    }
+
     Process {
         id: daemon
         // Bound once at start; later changes go through `push`.
         command: ["hyprsunset", "-t", root.cfg.sunsetTemperature, "-g", root.cfg.sunsetGamma]
-        running: root.active
+        running: root.active && root._up
+        stdout: SplitParser {
+            onRead: data => root._lastLine = data
+        }
+        onExited: code => {
+            if (!root.active)
+                return;
+            console.warn("Sunset: hyprsunset exited (" + code + "): " + root._lastLine);
+            root._up = false;
+            if (root._retries < 3) {
+                root._retries += 1;
+                retry.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: retry
+        interval: 5000
+        onTriggered: root._up = true
     }
 
     Connections {
