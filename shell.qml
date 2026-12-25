@@ -35,7 +35,7 @@ ShellRoot {
     DisplaysPanel {}
     PairingDialog {}
 
-    // qs -c panel ipc call keyboard next|osd
+    // qs -c panel ipc call keyboard next|osd|caps
     // qs -c panel ipc call network toggle
     // qs -c panel ipc call network open wifi|devices|saved|vpn
     IpcHandler {
@@ -132,6 +132,11 @@ ShellRoot {
         // Show the OSD for the current layout without switching.
         function osd(): void {
             Keyboard.manualSwitch();
+        }
+
+        // Caps Lock was pressed: refresh its state and show the OSD.
+        function caps(): void {
+            Keyboard.capsPressed();
         }
     }
 }

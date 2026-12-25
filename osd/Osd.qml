@@ -7,19 +7,24 @@ import qs.config
 import qs.services
 
 // One on-screen display for everything: keyboard layout (manual switches
-// only, see services/Keyboard.qml), output volume, microphone, brightness.
+// only, see services/Keyboard.qml), Caps Lock, output volume, microphone, brightness.
 // The latest event replaces whatever is showing.
 Scope {
     id: root
 
     property bool shown: false
-    property string mode: "layout" // "layout" | "slider"
+    property string mode: "layout" // "layout" | "caps" | "slider"
     property string icon: ""
     property real value: 0
     property bool muted: false
 
     function showLayout(): void {
         mode = "layout";
+        _show();
+    }
+
+    function showCaps(): void {
+        mode = "caps";
         _show();
     }
 
@@ -46,6 +51,9 @@ Scope {
         target: Keyboard
         function onManualSwitch() {
             root.showLayout();
+        }
+        function onCapsToggled() {
+            root.showCaps();
         }
     }
 
@@ -91,7 +99,7 @@ Scope {
             Rectangle {
                 id: box
 
-                readonly property Item content: root.mode === "layout" ? layoutRow : sliderRow
+                readonly property Item content: root.mode === "layout" ? layoutRow : root.mode === "caps" ? capsRow : sliderRow
 
                 anchors.fill: parent
                 implicitWidth: content.implicitWidth + 28
@@ -132,6 +140,38 @@ Scope {
                                 font.bold: cell.current
                             }
                         }
+                    }
+
+                    Text {
+                        visible: Keyboard.capsLock
+                        text: "\u{f0632}" // nf-md-apple_keyboard_caps
+                        color: Theme.red
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 26
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 8
+                    }
+                }
+
+                RowLayout {
+                    id: capsRow
+
+                    anchors.centerIn: parent
+                    visible: root.mode === "caps"
+                    spacing: 14
+
+                    Text {
+                        text: "\u{f0632}" // nf-md-apple_keyboard_caps
+                        color: Keyboard.capsLock ? Theme.red : Theme.fgMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 26
+                    }
+
+                    Text {
+                        text: Keyboard.capsLock ? "Caps Lock on" : "Caps Lock off"
+                        color: Keyboard.capsLock ? Theme.fg : Theme.fgMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 20
                     }
                 }
 

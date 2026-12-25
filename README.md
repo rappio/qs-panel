@@ -27,7 +27,8 @@ optional tool, the feature that uses it is unavailable.
     with a 15 s "keep or revert" safety net (see [Displays](#displays)).
 - **Notifications**: popups, a notification center, Do Not Disturb, and muting
   per app.
-- **OSD** for volume, microphone, brightness and keyboard layout switches.
+- **OSD** for volume, microphone, brightness, keyboard layout switches and
+  Caps Lock.
 - **Indicators** for screen sharing and microphone use, shown only while active.
 - **Idle inhibit** toggle that keeps working while a window is fullscreen.
 - **Power menu**: displays, lock, suspend, log out, reboot, power off.
@@ -101,6 +102,21 @@ similar names.
 
    [IPC](#ipc) lists all commands.
 
+8. Optional: show Caps Lock in the keyboard pill and the OSD. Hyprland sends no
+   event for it, so bind the key itself. The bind fires on release, when the new
+   state is set, and still passes the key on:
+
+   ```ini
+   bindrnil = , Caps_Lock, exec, qs -c panel ipc call keyboard caps
+   ```
+
+   Or in a Lua config:
+
+   ```lua
+   hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs -c panel ipc call keyboard caps"),
+       { release = true, non_consuming = true, ignore_mods = true, locked = true })
+   ```
+
 To update, run `git -C ~/.config/quickshell/panel pull`. A running panel
 reloads the changed files by itself.
 
@@ -135,7 +151,8 @@ Left click opens a module's popup. Other actions:
 | Tray icon | menu (middle click: secondary action) | |
 | Notifications | Do Not Disturb | |
 
-Clicking the keyboard pill switches to the next layout.
+Clicking the keyboard pill switches to the next layout. It turns red while Caps
+Lock is on (needs the keybind from [install step 8](#install)).
 
 ## Displays
 
@@ -202,6 +219,7 @@ Bind these to keys in Hyprland. Use `qs -c panel` for an installed panel, or
 ```sh
 qs -c panel ipc call keyboard next            # switch layout and show the OSD
 qs -c panel ipc call keyboard osd             # show the layout OSD only
+qs -c panel ipc call keyboard caps            # re-read Caps Lock and show it (bind to the key)
 qs -c panel ipc call network toggle           # open/close the network panel
 qs -c panel ipc call network open vpn         # wifi | devices | saved | vpn
 qs -c panel ipc call notifications toggle     # notification center (also: clear)
