@@ -57,8 +57,21 @@ Singleton {
         });
     }
 
+    // Short name. ALSA descriptions of a card with several outputs start with
+    // the card's name ("... HD Audio Controller Speaker"); the nickname doesn't.
     function deviceName(node: var): string {
-        return node.description || node.nickname || node.name;
+        if (!node)
+            return "";
+        if (/^alsa_output\.pci-.*speaker/i.test(node.name))
+            return "Laptop speakers";
+        if (/^alsa_output\.pci-.*headphone/i.test(node.name))
+            return "Headphones";
+        if (/^alsa_input\.pci-.*__Mic1__/i.test(node.name))
+            return "Laptop microphone";
+        const description = node.description ?? "";
+        if (/HD Audio Controller/.test(description) && node.nickname)
+            return node.nickname;
+        return description.replace(/ Analog Stereo$/, "") || node.nickname || node.name;
     }
 
     function streamName(node: var): string {

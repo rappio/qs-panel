@@ -38,6 +38,29 @@ PopupPanel {
                 }
             }
 
+            RowLayout {
+                Label {
+                    Layout.fillWidth: true
+                    text: "Device alerts"
+                    color: Theme.fgMuted
+                }
+                Toggle {
+                    checked: Settings.data.audioDeviceOsd
+                    onToggled: value => Settings.data.audioDeviceOsd = value
+                }
+            }
+            RowLayout {
+                Label {
+                    Layout.fillWidth: true
+                    text: "Pause media when headphones disconnect"
+                    color: Theme.fgMuted
+                }
+                Toggle {
+                    checked: Settings.data.audioPauseOnDisconnect
+                    onToggled: value => Settings.data.audioPauseOnDisconnect = value
+                }
+            }
+
             // Media players: track and transport controls.
             Repeater {
                 model: Audio.players

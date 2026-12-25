@@ -27,7 +27,8 @@ optional tool, the feature that uses it is unavailable.
     with a 15 s "keep or revert" safety net (see [Displays](#displays)).
 - **Notifications**: popups, a notification center, Do Not Disturb, and muting
   per app.
-- **OSD** for volume, microphone, brightness, keyboard layout switches and
+- **OSD** for volume, microphone, brightness, headphones being connected or
+  disconnected (Bluetooth and 3.5 mm), keyboard layout switches and
   Caps Lock.
 - **Indicators** for screen sharing and microphone use, shown only while active.
 - **Idle inhibit** toggle that keeps working while a window is fullscreen.
@@ -207,6 +208,9 @@ most of these:
 - `timezones`: world clocks (IANA names such as `Europe/Paris`)
 - `batteryLow`, `batteryCritical`: warning levels in percent (default 20 and 10)
 - `mutedApps`: apps whose notifications show no popup
+- `audioDeviceOsd`: OSD when headphones connect or disconnect (default on)
+- `audioPauseOnDisconnect`: pause media players when the headphones in use
+  disconnect (default off)
 
 Colours, fonts and sizes are in `config/Theme.qml`. The bar sits at the bottom
 by default; set `QSP_BAR_EDGE=top` to move it to the top.
@@ -274,6 +278,9 @@ scripts/panel-switch qs --no-restart   # only from the next login
   Saved) turns off DNS-over-TLS and DNSSEC for that connection and uses the
   network's own DNS, so captive-portal logins resolve. Lookups on that network
   are unencrypted while it is on.
+- 3.5 mm headphones are noticed when the built-in card's Headphones output
+  appears or disappears, as with ALSA UCM profiles. A card that keeps one
+  output and only switches ports shows no OSD for the jack.
 - Do Not Disturb also mutes Slack and Teams playback streams.
 - The Bluetooth pairing agent registers as BlueZ's default agent, so it takes
   over from `blueman-applet` while the panel runs.

@@ -45,6 +45,10 @@ Singleton {
 
             // Apps (by notification app name) whose notifications show no popup.
             property list<string> mutedApps: []
+
+            // Headphones (Bluetooth or 3.5 mm) connected or disconnected.
+            property bool audioDeviceOsd: true // show it on the OSD
+            property bool audioPauseOnDisconnect: false // pause media players
         }
     }
 }

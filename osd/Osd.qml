@@ -7,13 +7,14 @@ import qs.config
 import qs.services
 
 // One on-screen display for everything: keyboard layout (manual switches
-// only, see services/Keyboard.qml), Caps Lock, output volume, microphone, brightness.
+// only, see services/Keyboard.qml), Caps Lock, output volume, microphone,
+// brightness, headphones connected or disconnected.
 // The latest event replaces whatever is showing.
 Scope {
     id: root
 
     property bool shown: false
-    property string mode: "layout" // "layout" | "caps" | "slider"
+    property string mode: "layout" // "layout" | "caps" | "slider" | "device"
     property string icon: ""
     property real value: 0
     property bool muted: false
@@ -25,6 +26,11 @@ Scope {
 
     function showCaps(): void {
         mode = "caps";
+        _show();
+    }
+
+    function showDevice(): void {
+        mode = "device";
         _show();
     }
 
@@ -43,7 +49,7 @@ Scope {
 
     Timer {
         id: hide
-        interval: 1200
+        interval: root.mode === "device" ? 2500 : 1200 // more to read
         onTriggered: root.shown = false
     }
 
@@ -58,14 +64,29 @@ Scope {
     }
 
     Connections {
+        target: AudioDevices
+        function onChanged() {
+            root.showDevice();
+        }
+    }
+
+    // Headphones sync their volume right after connecting; that must not
+    // replace the message about them.
+    readonly property bool deviceBusy: AudioDevices.settling || (shown && mode === "device")
+
+    Connections {
         target: Audio
         function onOutputChanged() {
+            if (root.deviceBusy)
+                return;
             const v = Audio.volume;
             // nf-md-volume_off / low / medium / high
             const icon = Audio.muted ? "\u{f0581}" : v < 0.34 ? "\u{f057f}" : v < 0.67 ? "\u{f0580}" : "\u{f057e}";
             root.showSlider(icon, v, Audio.muted);
         }
         function onInputChanged() {
+            if (root.deviceBusy)
+                return;
             // nf-md-microphone_off / microphone
             root.showSlider(Audio.micMuted ? "\u{f036d}" : "\u{f036c}", Audio.micVolume, Audio.micMuted);
         }
@@ -99,11 +120,11 @@ Scope {
             Rectangle {
                 id: box
 
-                readonly property Item content: root.mode === "layout" ? layoutRow : root.mode === "caps" ? capsRow : sliderRow
+                readonly property Item content: root.mode === "layout" ? layoutRow : root.mode === "caps" ? capsRow : root.mode === "device" ? deviceRow : sliderRow
 
                 anchors.fill: parent
                 implicitWidth: content.implicitWidth + 28
-                implicitHeight: 72
+                implicitHeight: Math.max(72, content.implicitHeight + 24)
                 radius: 18
                 color: Theme.bg
                 border.color: Theme.elevated
@@ -172,6 +193,47 @@ Scope {
                         color: Keyboard.capsLock ? Theme.fg : Theme.fgMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: 20
+                    }
+                }
+
+                RowLayout {
+                    id: deviceRow
+
+                    anchors.centerIn: parent
+                    visible: root.mode === "device"
+                    spacing: 14
+
+                    Text {
+                        // nf-md-headphones / headphones_off
+                        text: AudioDevices.connected ? "\u{f02cb}" : "\u{f07ce}"
+                        color: AudioDevices.connected ? Theme.primary : Theme.fgMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 28
+                    }
+
+                    ColumnLayout {
+                        spacing: 3
+
+                        Text {
+                            text: AudioDevices.deviceName + (AudioDevices.connected ? " connected" : " disconnected") + (AudioDevices.battery >= 0 ? " · battery " + Math.round(AudioDevices.battery * 100) + "%" : "")
+                            color: Theme.fg
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 17
+                        }
+                        Text {
+                            text: "Output: " + (Audio.deviceName(Audio.sink) || "none") + " · " + (Audio.muted ? "muted" : Math.round(Audio.volume * 100) + "%")
+                            // Yellow: connected, but the sound goes elsewhere.
+                            color: AudioDevices.connected && !AudioDevices.isDefault ? Theme.yellow : Theme.fgMuted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 14
+                        }
+                        Text {
+                            visible: AudioDevices.micChanged
+                            text: "Mic: " + (Audio.deviceName(Audio.source) || "none")
+                            color: Theme.fgMuted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 14
+                        }
                     }
                 }
 
