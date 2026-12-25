@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// Active keyboard layout and Caps Lock state of Hyprland's main keyboard.
+// Active keyboard layout of Hyprland's main keyboard, and Caps Lock state.
 //
 // `manualSwitch()` fires only for switches the user made. Layout changes that
 // hyprland-per-window-layout applies on window focus are recognised by timing:
@@ -14,7 +14,9 @@ import Quickshell.Hyprland
 //
 // Hyprland sends no event for Caps Lock, so a keybind on the key has to call
 // `capsPressed()` over IPC (see README.md). `capsLock` is always the state
-// Hyprland reports, and is also re-read on every layout change.
+// Hyprland reports, and is also re-read on every layout change. It is on when
+// any keyboard has it locked: Hyprland keeps the lock per keyboard, but gives
+// a newly focused window the locks of all of them combined.
 Singleton {
     id: root
 
@@ -61,10 +63,11 @@ Singleton {
     }
 
     function _apply(json: string): void {
-        let kb;
+        let kb, caps;
         try {
             const keyboards = JSON.parse(json).keyboards;
             kb = keyboards.find(k => k.main) ?? keyboards[0];
+            caps = keyboards.some(k => k.capsLock);
         } catch (e) {
             console.warn("Keyboard: cannot parse hyprctl devices:", e);
             return;
@@ -75,7 +78,7 @@ Singleton {
         const changed = kb.active_layout_index !== index;
         layouts = kb.layout.split(",").map(_code);
         index = kb.active_layout_index;
-        capsLock = kb.capsLock ?? false;
+        capsLock = caps;
 
         if (_loaded && changed && (_manualPending || _forceShow))
             manualSwitch();
